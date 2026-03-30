@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<title>🔥 Онлайн Месенджер</title>
+
+<style>
+body {
+  font-family: Arial;
+  background:#0f172a;
+  color:white;
+  margin:0;
+}
+
+.container {
+  max-width:600px;
+  margin:20px auto;
+  padding:10px;
+}
+
+h2 {
+  text-align:center;
+}
+
+input, button {
+  padding:10px;
+  border:none;
+  border-radius:8px;
+}
+
+input {
+  width:70%;
+}
+
+button {
+  background:#3b82f6;
+  color:white;
+  cursor:pointer;
+}
+
+#chat {
+  display:none;
+  margin-top:10px;
+}
+
+#messages {
+  height:300px;
+  overflow-y:auto;
+  background:#1e293b;
+  padding:10px;
+  border-radius:10px;
+  margin-bottom:10px;
+}
+
+.msg {
+  background:#334155;
+  padding:8px;
+  margin:5px 0;
+  border-radius:8px;
+}
+
+.msg img {
+  max-width:100%;
+  border-radius:8px;
+  margin-top:5px;
+}
+
+.row {
+  display:flex;
+  gap:5px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h2>🔥 Месенджер</h2>
+
+  <input id="room" placeholder="Введи кімнату">
+  <button onclick="join()">Увійти</button>
+
+  <div id="chat">
+    <h3 id="roomTitle"></h3>
+
+    <div id="messages"></div>
+
+    <div class="row">
+      <input id="text" placeholder="Повідомлення">
+      <input type="file" id="img">
+      <button onclick="send()">▶</button>
+    </div>
+  </div>
+</div>
+
+<!-- Firebase (старий стабільний спосіб) -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+<script>
+
+// 🔥 ВСТАВ СЮДИ СВІ ДАНІ
+const firebaseConfig = {
+  apiKey: "PASTE_HERE",
+  authDomain: "PASTE_HERE",
+  projectId: "PASTE_HERE"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+let room = null;
+
+// Вхід у кімнату
+function join(){
+  room = document.getElementById("room").value;
+
+  if(!room) {
+    alert("Введи кімнату");
+    return;
+  }
+
+  document.getElementById("chat").style.display="block";
+  document.getElementById("roomTitle").innerText = "Кімната: " + room;
+
+  db.collection("rooms")
+    .doc(room)
+    .collection("messages")
+    .orderBy("time")
+    .onSnapshot(snapshot => {
+      const messages = document.getElementById("messages");
+      messages.innerHTML = "";
+
+      snapshot.forEach(doc => {
+        show(doc.data());
+      });
+
+      messages.scrollTop = messages.scrollHeight;
+    });
+}
+
+// Відправка
+function send(){
+  let text = document.getElementById("text").value;
+  let file = document.getElementById("img").files[0];
+
+  if(!text && !file) return;
+
+  let msg = {
+    text: text || "",
+    time: Date.now()
+  };
+
+  if(file){
+    let reader = new FileReader();
+    reader.onload = () => {
+      msg.image = reader.result;
+      save(msg);
+    };
+    reader.readAsDataURL(file);
+  } else {
+    save(msg);
+  }
+
+  document.getElementById("text").value="";
+  document.getElementById("img").value="";
+}
+
+// Збереження
+function save(msg){
+  db.collection("rooms")
+    .doc(room)
+    .collection("messages")
+    .add(msg);
+}
+
+// Показ повідомлення
+function show(msg){
+  let div = document.createElement("div");
+  div.className = "msg";
+
+  if(msg.text){
+    div.innerHTML = msg.text;
+  }
+
+  if(msg.image){
+    let img = document.createElement("img");
+    img.src = msg.image;
+    div.appendChild(img);
+  }
+
+  document.getElementById("messages").appendChild(div);
+}
+
+</script>
+
+</body>
+</html>
